@@ -133,8 +133,8 @@
       :host { all: initial; }
       [hidden] { display: none !important; }   /* our display rules must never override "hidden" */
       * { box-sizing: border-box; font-family: -apple-system, system-ui, sans-serif; }
-      .menu { position: fixed; min-width: 280px; max-width: 360px; background: #111216; color: #F2F0EA; border: 1px solid #2B2E36;
-              border-radius: 12px; box-shadow: 0 14px 40px rgba(0,0,0,.35); overflow: hidden; font-size: 14px; }
+      .menu { position: fixed; min-width: 240px; max-width: calc(100vw - 16px); background: #111216; color: #F2F0EA; border: 1px solid #2B2E36;
+              border-radius: 6px; box-shadow: 0 14px 40px rgba(0,0,0,.35); overflow: hidden; font-size: 14px; }
       .head { display: flex; align-items: center; gap: 8px; padding: 9px 12px; border-bottom: 1px solid #22252D; color: #A3A7B0; font-size: 12px; }
       .head svg { width: 16px; height: 16px; flex: none; }
       button.row { all: unset; display: flex; align-items: center; gap: 10px; width: 100%; min-height: 52px; padding: 10px 12px; cursor: pointer; box-sizing: border-box; }
@@ -252,7 +252,9 @@
   function place() {
     if (!anchor || menu.hidden) return;
     const r = anchor.getBoundingClientRect();
-    menu.style.left = `${Math.max(8, Math.min(r.left, innerWidth - 368))}px`;
+    const w = Math.max(r.width, 240);   // match the field's width, but never get too cramped for a row
+    menu.style.width = `${w}px`;
+    menu.style.left = `${Math.max(8, Math.min(r.left, innerWidth - w - 8))}px`;
     menu.style.top = `${Math.min(r.bottom + 6, innerHeight - 60)}px`;
   }
   addEventListener("scroll", place, true);
