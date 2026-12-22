@@ -83,6 +83,9 @@ section.links h2{font-size:18px;margin:34px 0 4px}
       <p class="sub" style="margin:8px 0 0">Use <code>{{mac_link}}</code> where the personal Mac download link should go; put the TestFlight and Chrome links in as plain text. “Write reply” opens your mail app with this text; nothing is sent automatically.</p>
       <textarea id="tt" maxlength="4000"></textarea>
       <button class="p" id="save">Save reply</button> <span class="msg" id="tmsg"></span></details>
+    <details id="alerts"><summary>Telegram alert for new requests</summary>
+      <p class="sub" style="margin:8px 0 0">A new request sends you a short Telegram message (devices and how many are waiting, never the email address). Set up once with the Worker secrets <code>TELEGRAM_BOT_TOKEN</code> and <code>TELEGRAM_CHAT_ID</code>.</p>
+      <button class="p" id="ntest">Send a test alert</button> <span class="msg" id="nmsg"></span></details>
   </section>
 </div>
 <script>
@@ -92,9 +95,10 @@ const DEFAULT = `Hi,
 
 Thanks for asking for a Deadbolt invite. Here is how to get started:
 
-iPhone (TestFlight):
+iPhone: install Apple's TestFlight app first, then open this link on your iPhone:
+https://testflight.apple.com/join/hKh3gUY8
+
 Mac (your personal link, valid for a week): {{mac_link}}
-Chrome extension:
 
 Deadbolt is early software. Please keep your Recovery Kit somewhere safe, and write back if anything is confusing.
 
@@ -206,6 +210,12 @@ $("save").onclick = async () => {
   const r = await api("/api/admin/template", { method: "PUT", body: JSON.stringify({ text: $("tt").value }) });
   if (r.ok) { template = $("tt").value; $("tmsg").textContent = "Saved."; draw(); } else $("tmsg").textContent = "Couldn't save.";
   setTimeout(() => ($("tmsg").textContent = ""), 2000);
+};
+$("ntest").onclick = async () => {
+  const r = await api("/api/admin/notify-test", { method: "POST", body: "{}" });
+  const j = await r.json().catch(() => ({}));
+  $("nmsg").textContent = j.ok ? "Sent. Check Telegram." : j.configured === false ? "Not set up yet (secrets missing)." : "Couldn't send. Check the token and chat id.";
+  setTimeout(() => ($("nmsg").textContent = ""), 5000);
 };
 $("refresh").onclick = load;
 $("out").onclick = async () => { await api("/api/admin/logout", { method: "POST" }).catch(() => {}); show(false); };

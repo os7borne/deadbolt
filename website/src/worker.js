@@ -7,6 +7,7 @@
 //   GET  /api/admin/requests          list + counts + the saved reply template
 //   POST /api/admin/requests/:id      {action: approve | reject | pending | delete}
 //   PUT  /api/admin/template          {text}
+//   POST /api/admin/notify-test       sends a test Telegram alert
 //   POST /api/admin/links             {label, days, max}  a standalone download link (e.g. for store reviewers)
 //   POST /api/admin/links/:id         {action: revoke | delete}
 //   GET  /d/<token>                   a page with a Download button (a mail scanner opening the link uses nothing up)
@@ -14,6 +15,10 @@
 //
 // Download links: only a SHA-256 of the token is stored. Approving a request makes a link (7 days, 5 downloads); the full
 // URL is shown to the admin once, at creation ("New link" makes another and revokes the old one).
+//
+// Alerts: a new request sends the owner a short Telegram message (platforms and the pending count only; never the email
+// address or note) when the Worker secrets TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID are set. At most one a minute, best effort:
+// a failed alert never changes the answer to the visitor. POST /api/admin/notify-test sends a test message.
 //
 // Stored per request: email, devices, optional note, status, timestamps. No IP address, user agent or cookie is stored.
 // Daily cron: rejected requests are deleted after 30 days, never-handled ones after 90, download links 30 days after they expire.
@@ -111,6 +116,25 @@ async function download(request, env, url, token, limited) {
 
 const clean = (s, max) => String(s ?? "").replace(/[\u0000-\u001f\u007f]/g, " ").replace(/\s+/g, " ").trim().slice(0, max);
 
+// Tells the owner (Telegram) that a request arrived. Carries no personal data: platforms and a count. Returns true if sent.
+async function notifyOwner(env, text, { throttle = true } = {}) {
+  if (!env.TELEGRAM_BOT_TOKEN || !env.TELEGRAM_CHAT_ID) return false;
+  try {
+    if (throttle) {
+      const last = await env.DB.prepare("SELECT value FROM settings WHERE key = 'notified_at'").first();
+      if (last && Date.now() - Number(last.value) < 60_000) return false;
+      await env.DB.prepare("INSERT INTO settings (key, value) VALUES ('notified_at', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value").bind(String(Date.now())).run();
+    }
+    const r = await fetch(`https://api.telegram.org/bot${env.TELEGRAM_BOT_TOKEN}/sendMessage`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ chat_id: env.TELEGRAM_CHAT_ID, text, disable_web_page_preview: true }),
+      signal: AbortSignal.timeout(5000),
+    });
+    return r.ok;
+  } catch { return false; }
+}
+
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
@@ -143,8 +167,14 @@ export default {
       const recent = await env.DB.prepare("SELECT COUNT(*) AS n FROM requests WHERE created_at > ?").bind(Date.now() - 3600 * 1000).first();
       if ((recent?.n ?? 0) >= 200) return json({ ok: true });
 
-      await env.DB.prepare("INSERT OR IGNORE INTO requests (email, platforms, note, status, created_at) VALUES (?, ?, ?, 'pending', ?)")
+      const ins = await env.DB.prepare("INSERT OR IGNORE INTO requests (email, platforms, note, status, created_at) VALUES (?, ?, ?, 'pending', ?)")
         .bind(email, platforms.join(","), note || null, Date.now()).run();
+      if (ins.meta?.changes > 0) {
+        ctx.waitUntil((async () => {
+          const pending = (await env.DB.prepare("SELECT COUNT(*) AS n FROM requests WHERE status = 'pending'").first())?.n ?? 0;
+          await notifyOwner(env, `New Deadbolt invite request (${platforms.join(", ")}). ${pending} pending.\nhttps://deadbolt.osborne.vc/admin`);
+        })());
+      }
       return json({ ok: true });
     }
 
@@ -173,6 +203,12 @@ export default {
 
     if (url.pathname === "/api/admin/logout" && request.method === "POST") {
       return json({ ok: true }, 200, { "set-cookie": `${COOKIE}=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=Strict` });
+    }
+
+    if (url.pathname === "/api/admin/notify-test" && request.method === "POST") {
+      const configured = Boolean(env.TELEGRAM_BOT_TOKEN && env.TELEGRAM_CHAT_ID);
+      const sent = configured && (await notifyOwner(env, "Test alert from the Deadbolt admin page.", { throttle: false }));
+      return json({ ok: sent, configured });
     }
 
     if (url.pathname === "/api/admin/requests" && request.method === "GET") {
