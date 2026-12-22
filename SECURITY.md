@@ -75,7 +75,7 @@ Added 2026-11-20 (generator, custom fields, codes, HUD, AutoFill):
 
 ## Known limitations (tracked, not fixed)
 
-- **Rotation is not transactional.** If the removing device crashes between announcing the new key and re-sealing its own copy, devices can split across epochs (fix: persist the pending rotation and retry on next sync).
+- **Rotation is resumable (2026-12-22).** Before anything changes, the removing device writes `rotation-pending.json` (signed announcement sealed under the old key, new-mailbox members, new vault file wrapped by master password + recovery key; no plaintext key; excluded from backup). It re-seals locally, then creates the new mailbox, adds members and sends the announcement; every sync pass retries until that succeeds (`VaultSession.resumeRotation`, `RotationJournal.step`, tested). A crash before the local re-seal is repaired from the journal and needs the master password. Not yet exercised end to end on devices.
 - **Device offline > 7 days across a rotation** misses the announcement (relay TTL) and must be linked again. **Concurrent removals** could produce two next-epoch keys.
 - **4-digit linking code**: 1-in-10,000 chance per attempt for a man-in-the-middle; link posts are rate-limited (20/min/IP).
 - **Site icons** are decoded by Apple's ImageIO from untrusted sites (size/type limited; can be turned off).

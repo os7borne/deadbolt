@@ -355,3 +355,31 @@ private struct Device {
         #expect(throws: DeadboltError.malformed) { try VaultFile.rekeyed(Vault(), key: .generate(epoch: 2), wrapped: file.wrapped) }
     }
 }
+
+
+@Suite struct RotationJournalTests {
+    func journal(epoch: UInt32) throws -> RotationJournal {
+        let keys = try DeviceKeys.generate(preferSecureEnclave: false)
+        let old = VaultKey.generate(epoch: epoch - 1), next = VaultKey.generate(epoch: epoch)
+        let file = try VaultFile.create(vault: Vault(), key: next, password: "correct horse battery", recoveryKey: RecoveryKey.generate(), kdf: .fresh(opsLimit: 1, memLimitBytes: 8 << 20))
+        let msg = try SyncMessage.make(.rotate, data: Data("x".utf8), from: "A", keys: keys, vaultKey: old)
+        return RotationJournal(removed: "D", oldMailbox: old.mailboxID, newMailbox: next.mailboxID,
+                               members: [.init(id: "B", signingKey: try keys.signingPublicKey)], announcement: msg, file: file)
+    }
+
+    @Test func resumeStepFollowsTheVaultFileOnDisk() throws {
+        let j = try journal(epoch: 3)
+        #expect(j.epoch == 3)
+        #expect(j.step(storedEpoch: 2) == .commitLocally)   // crashed before the local re-seal
+        #expect(j.step(storedEpoch: 3) == .announce)        // re-sealed, announcement not confirmed yet
+        #expect(j.step(storedEpoch: 4) == .discard)         // a later rotation already happened
+        #expect(j.step(storedEpoch: 1) == .discard)         // nonsense: never guess
+    }
+
+    @Test func survivesBeingWrittenToDisk() throws {
+        let j = try journal(epoch: 2)
+        let back = try JSONDecoder().decode(RotationJournal.self, from: JSONEncoder().encode(j))
+        #expect(back == j)
+        #expect(back.file.epoch == 2)
+    }
+}

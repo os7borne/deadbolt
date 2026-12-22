@@ -26,5 +26,6 @@ Spec: AGENTS.md §4b. Relay protocol: header comment in `relay/src/index.js`.
 ## Known gaps (stated, not hidden)
 - **Retire doesn't rotate.** A retiring device erases itself after revoking, so the key isn't rotated (it would have to generate the new key itself). Removal of another device always rotates.
 - **Device offline > 7 days across a rotation** misses the `.rotate` message (relay TTL) and must be linked again.
+- **(2026-12-22) Rotation is resumable** via a journal on disk; see SECURITY.md.
 - **Two devices removing at the same moment** could produce two epoch+1 keys; not handled yet (rare, single owner).
 - iPhone syncs when the app is open (every 20 s) and right after changes; no background push yet.

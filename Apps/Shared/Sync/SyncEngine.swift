@@ -118,6 +118,7 @@ final class SyncEngine {
             let keys = try DeviceIdentity.keys()
             let me = DeviceIdentity.id
             let relay = RelayClient(base: SyncConfig.relay, device: me, keys: keys)
+            guard try await session.resumeRotation(relay: relay) else { status = .off; return }   // finish a key change this device started
             try await bootstrapIfNeeded(session: session, relay: relay, keys: keys, key: key)
             let box = key.mailboxID
             AppConfig.defaults.set(box, forKey: "currentMailbox")     // so a locked, push-woken app knows where to fetch

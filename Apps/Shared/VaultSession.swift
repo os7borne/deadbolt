@@ -286,7 +286,7 @@ final class VaultSession {
 
     /// After a removal: a new vault key the removed device never sees.
     /// 1) new key wrapped by the master password + recovery key, 2) sealed to each remaining device's agreement key,
-    /// 3) new mailbox with only the remaining devices, 4) signed announcement in the old mailbox, 5) re-seal locally.
+    /// 3) journal on disk, 4) re-seal locally, 5) (resumable) new mailbox with only the remaining devices + signed announcement in the old one.
     private func rotateKey(removed: String, password: String, relay: RelayClient, keys: DeviceKeys) async throws {
         guard let old = key, let phrase = vault.recoveryPhrase else { throw VaultError.locked }
         let next = VaultKey.generate(epoch: old.epoch + 1)
@@ -298,17 +298,75 @@ final class VaultSession {
             return (file, try others.map { try KeyGrant.make(next, for: $0) })
         }.value
 
-        try await relay.create(mailbox: next.mailboxID)
-        for d in others { try await relay.addMember(mailbox: next.mailboxID, device: d.id, signingKey: d.signingKey) }
-        AppConfig.defaults.set(true, forKey: "mailboxReady-\(next.mailboxID.prefix(12))")
-
-        let payload = RotatePayload(epoch: next.epoch, removed: removed, grants: grants, wrapped: file.wrapped)
-        try await relay.send(mailbox: old.mailboxID, try SyncMessage.make(.rotate, data: JSONEncoder().encode(payload),
-                                                                          from: me, keys: keys, vaultKey: old))
+        // Write down everything needed to finish BEFORE changing anything. The other devices only learn the new key
+        // from the announcement, so if this device crashes or loses its connection halfway, the next sync resumes
+        // from the journal instead of leaving them on different keys.
+        let announcement = try SyncMessage.make(.rotate, data: JSONEncoder().encode(RotatePayload(epoch: next.epoch, removed: removed, grants: grants, wrapped: file.wrapped)),
+                                                from: me, keys: keys, vaultKey: old)
+        let journal = RotationJournal(removed: removed, oldMailbox: old.mailboxID, newMailbox: next.mailboxID,
+                                      members: others.map { .init(id: $0.id, signingKey: $0.signingKey) },
+                                      announcement: announcement, file: file)
+        try Self.saveJournal(journal)
         try store.write(file)
         key = next
         if Prefs.biometricsEnabled { try? KeychainKey.store(next) }
-        show("New vault key in use", "The removed device can’t read anything from now on")
+        AppConfig.defaults.set(true, forKey: "mailboxReady-\(next.mailboxID.prefix(12))")
+        do {
+            try await announce(journal, relay: relay)
+            show("New vault key in use", "The removed device can’t read anything from now on")
+        } catch {
+            // Not fatal: the journal stays on disk and every sync pass retries it.
+            show("New key saved on this device", "Your other devices get it as soon as the relay is reachable", style: .error)
+        }
+    }
+
+    // MARK: key-rotation journal
+
+    private static var journalURL: URL { AppConfig.store.url.deletingLastPathComponent().appendingPathComponent("rotation-pending.json") }
+
+    static func loadJournal() -> RotationJournal? {
+        (try? Data(contentsOf: journalURL)).flatMap { try? JSONDecoder().decode(RotationJournal.self, from: $0) }
+    }
+
+    private static func saveJournal(_ j: RotationJournal) throws {
+        try JSONEncoder().encode(j).write(to: journalURL, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+        var u = journalURL; var rv = URLResourceValues(); rv.isExcludedFromBackup = true; try? u.setResourceValues(rv)
+    }
+
+    private static func clearJournal() { try? FileManager.default.removeItem(at: journalURL) }
+
+    /// The network half of a rotation. Every step can be repeated: an existing mailbox is fine, members are added with
+    /// "insert or ignore", and receivers ignore a second announcement once they have the new key.
+    private func announce(_ j: RotationJournal, relay: RelayClient) async throws {
+        do { try await relay.create(mailbox: j.newMailbox) } catch RelayError.http(409, _) {}
+        for m in j.members {
+            do { try await relay.addMember(mailbox: j.newMailbox, device: m.id, signingKey: m.signingKey) }
+            catch RelayError.http(409, _) {}                      // removed in the meantime: nothing to add
+        }
+        _ = try await relay.send(mailbox: j.oldMailbox, j.announcement)
+        Self.clearJournal()
+    }
+
+    /// Called at the start of every sync pass. Finishes a rotation this device started and didn't get to complete.
+    /// Returns false if the pass must stop (the vault now needs the master password).
+    func resumeRotation(relay: RelayClient) async throws -> Bool {
+        guard let j = Self.loadJournal() else { return true }
+        let stored = try store.read().epoch ?? 0
+        switch j.step(storedEpoch: stored) {
+        case .discard:
+            Self.clearJournal()
+        case .commitLocally:
+            // Crashed after writing the journal but before re-sealing this vault. The vault file in the journal is the new
+            // one; the Face ID copy of the key is still the old one, so the master password is needed to open it.
+            try store.write(j.file)
+            KeychainKey.delete()
+            lock()
+            show("Enter your master password", "A key change finished while this device was closed", style: .error)
+            return false
+        case .announce:
+            try await announce(j, relay: relay)
+        }
+        return true
     }
 
     /// Another device removed someone and sent the next key. Re-seal the local vault under it.

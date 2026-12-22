@@ -44,11 +44,60 @@ public struct RotatePayload: Codable, Equatable, Sendable {
 }
 
 extension VaultFile {
+    /// The vault-key epoch this file is sealed under (read from its wrapped keys, so no unlocking is needed).
+    public var epoch: UInt32? { wrapped.first?.epoch }
+
     /// The same vault sealed under a new key, with that key's wrapped copies.
     public static func rekeyed(_ vault: Vault, key: VaultKey, wrapped: [WrappedVaultKey]) throws -> VaultFile {
         guard !wrapped.isEmpty, wrapped.allSatisfy({ $0.epoch == key.epoch }) else { throw DeadboltError.malformed }
         var file = VaultFile(format: format, wrapped: wrapped, sealedVault: Data())
         try file.update(vault, key: key)
         return file
+    }
+}
+
+/// Everything needed to finish a key rotation after a crash or a lost connection. Written to disk BEFORE anything
+/// changes, so the removing device can always finish the job: the other devices only learn the new key from the
+/// announcement, and the new mailbox must exist and list them first. Holds no plaintext key: the announcement is sealed
+/// under the old key and signed, and the file is the vault under the new key, wrapped by the master password and the
+/// recovery key.
+public struct RotationJournal: Codable, Equatable, Sendable {
+    public struct Member: Codable, Equatable, Sendable {
+        public let id: String
+        public let signingKey: Data
+        public init(id: String, signingKey: Data) { self.id = id; self.signingKey = signingKey }
+    }
+
+    public let removed: String
+    public let oldMailbox: String
+    public let newMailbox: String
+    public let members: [Member]
+    public let announcement: SyncMessage
+    public let file: VaultFile
+
+    public init(removed: String, oldMailbox: String, newMailbox: String, members: [Member], announcement: SyncMessage, file: VaultFile) {
+        self.removed = removed; self.oldMailbox = oldMailbox; self.newMailbox = newMailbox
+        self.members = members; self.announcement = announcement; self.file = file
+    }
+
+    /// The vault-key epoch this rotation moves to.
+    public var epoch: UInt32? { file.epoch }
+
+    public enum Step: Equatable, Sendable {
+        /// The local vault was never re-sealed (a crash between writing the journal and the vault file): write
+        /// `file`, then ask for the master password, because the Face ID copy of the key is the old one.
+        case commitLocally
+        /// The local vault is on the new key: create the new mailbox, add the members, send the announcement.
+        case announce
+        /// Already past this rotation (a later one happened, or the journal is damaged): drop the journal.
+        case discard
+    }
+
+    /// What to do now, given the epoch of the vault file on disk.
+    public func step(storedEpoch: UInt32) -> Step {
+        guard let target = epoch else { return .discard }
+        if storedEpoch + 1 == target { return .commitLocally }
+        if storedEpoch == target { return .announce }
+        return .discard
     }
 }
