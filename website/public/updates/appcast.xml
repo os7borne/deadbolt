@@ -3,6 +3,22 @@
     <channel>
         <title>Deadbolt</title>
         <item>
+            <title>0.1.4</title>
+            <pubDate>Tue, 22 Dec 2026 17:39:29 +0530</pubDate>
+            <link>https://deadbolt.osborne.vc/</link>
+            <sparkle:version>6</sparkle:version>
+            <sparkle:shortVersionString>0.1.4</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>15.0</sparkle:minimumSystemVersion>
+            <description><![CDATA[<meta charset="utf-8"><style>body{font:13px -apple-system,sans-serif}code{font:12px ui-monospace}</style><ul>
+<li>Safer key changes: if you remove a device while offline, or Deadbolt is closed halfway, the new vault key is now saved and finished the next time you sync, instead of leaving your devices on different keys.</li>
+<li>If two devices remove someone at the same moment, one change wins cleanly and the other device catches up.</li>
+<li>A device that has been away too long to catch up now says so in the sync status, and asks a peer for everything after a key change.</li>
+<li>iPhone: Settings › AutoFill shows whether unlocking with your master password inside AutoFill fits in the memory iOS allows.</li>
+<li>Chrome extension 0.6.5: picking a suggestion no longer closes sign-in pop-ups, and pages can no longer trigger a save prompt with a fake click.</li>
+</ul>]]></description>
+            <enclosure url="https://deadbolt.osborne.vc/updates/Deadbolt-0.1.4.zip" length="8194039" type="application/octet-stream" sparkle:edSignature="Cf/ZdJQItV8JxBqlH1kuWGTIL5vnH5cDTEhauKddqGwIlimwonGo66YXGnLurMfU8MaWhAC5Bzir4nHazW15BQ=="/>
+        </item>
+        <item>
             <title>0.1.3</title>
             <pubDate>Sat, 28 Nov 2026 23:27:32 +0530</pubDate>
             <link>https://deadbolt.osborne.vc/</link>
@@ -28,21 +44,6 @@
 <li>This version arrived through Deadbolt&#x27;s built-in updater.</li>
 </ul>]]></description>
             <enclosure url="https://deadbolt.osborne.vc/updates/Deadbolt-0.1.2.zip" length="8085177" type="application/octet-stream" sparkle:edSignature="9XeOZNPJJaxI/KNu8oN/wWblllNtoJFECmpt/JOJ4MEF6JQwOeo+ND1ei0MovKAc8/nCNNHnYEcnfhE9EPaQCA=="/>
-        </item>
-        <item>
-            <title>0.1.1</title>
-            <pubDate>Mon, 23 Nov 2026 17:53:34 +0530</pubDate>
-            <link>https://deadbolt.osborne.vc/</link>
-            <sparkle:version>2</sparkle:version>
-            <sparkle:shortVersionString>0.1.1</sparkle:shortVersionString>
-            <sparkle:minimumSystemVersion>15.0</sparkle:minimumSystemVersion>
-            <description><![CDATA[<meta charset="utf-8"><style>body{font:13px -apple-system,sans-serif}code{font:12px ui-monospace}</style><ul>
-<li>Deadbolt for Mac now updates itself: it checks about once an hour and installs new versions at a quiet moment. Turn it off or check by hand in Settings › General › Updates.</li>
-<li>Logins can be saved without a password, for sites that sign you in with an emailed link or code. Add a login from the Chrome toolbar button, starting from the page you are on.</li>
-<li>Chrome now offers to save sites that only email you a sign-in code.</li>
-<li>The Mac app trusts the Chrome Web Store version of the extension.</li>
-</ul>]]></description>
-            <enclosure url="https://deadbolt.osborne.vc/updates/Deadbolt-0.1.1.zip" length="8078735" type="application/octet-stream" sparkle:edSignature="KRMsCRk4pJ0i5zPq4sra2OrCSR+6kE00YCHdbIreNUH8NiJ4ABRnvoI7CEAOuRhj2ZQu+BsE9Sa3HmDhEdUqDQ=="/>
         </item>
     </channel>
 </rss>
