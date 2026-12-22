@@ -31,7 +31,7 @@
     <li><b>Your vault</b> (logins, passkeys, one-time-code secrets, cards, identities, secure notes) is sealed on the device with keys that only you control, and is kept only on your devices. Your master password never leaves the device that you type it on.</li>
     <li><b>Face ID / Touch ID</b> is handled by the operating system. Deadbolt never receives your biometric data.</li>
     <li><b>The Chrome extension</b> stores nothing in Chrome. It passes sign-in and card details between the web page and the Deadbolt app on your Mac, on your Mac. A sign-in you have just submitted is held in the browser’s memory for at most 5 minutes so Deadbolt can offer to save it, and is then discarded. The extension makes no network requests of its own and sends nothing to me or to any third party.</li>
-    <li><b>Backups</b> are encrypted files that Deadbolt writes only to a folder you choose. Deadbolt’s vault is excluded from iPhone and Mac device backups.</li>
+    <li><b>Backups</b> are encrypted files that Deadbolt writes only to a folder you choose, such as a USB drive, a network drive or your own iCloud Drive. The iPhone app has a one-tap “Use iCloud Drive” option that saves them in a Deadbolt folder in your iCloud Drive. If you pick iCloud Drive, Apple stores the file under your Apple ID, but it is encrypted with your 24-word Recovery Key before it leaves the device, so Apple (like anyone else without those words) cannot read it. Deadbolt’s vault itself is excluded from iPhone and Mac device backups.</li>
   </ul>
 
   <h2>What passes through Deadbolt’s servers</h2>

@@ -541,7 +541,7 @@ struct PrivacyView: View {
         ("Encrypted before it’s stored", "AES-256-GCM on your vault. Your master password is stretched with Argon2id and never leaves the device.", true),
         ("Sync without a server copy", "Changes travel end-to-end encrypted. The relay holds them only until your other devices pick them up — 7 days at most.", true),
         ("No analytics, ads or tracking", "Deadbolt sends nothing about how you use it.", true),
-        ("Backups you control", "Encrypted with your Recovery Kit and saved only where you choose.", true),
+        ("Backups you control", "Encrypted with your Recovery Key and saved only where you choose: a folder, a drive, or your own iCloud Drive (Apple only sees encrypted data).", true),
         ("Website icons without a third party", "Icons come through Deadbolt’s own server, straight from each site, cached for a week. Switch them off in Settings and no requests are made.", true),
         ("What the relay can see", "A random mailbox ID, the size and time of encrypted messages, your IP address and, for an iPhone, the push token Apple uses to wake Deadbolt. Never their contents.", false),
         ("Wake-up pushes carry nothing", "When another device changes something, your iPhone gets a silent push with no content, just a nudge to fetch. Apple sees that a push was sent, nothing more.", true),
