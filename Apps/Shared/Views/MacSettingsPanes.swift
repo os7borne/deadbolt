@@ -79,6 +79,7 @@ struct MacDevicesPane: View {
     @State private var requests = LinkRequests()
     @State private var reviewing: ApproveModel?
     @State private var removing: DeviceRecord?
+    @State private var offer: LinkOffer?
 
     var body: some View {
         ScrollView {
@@ -112,8 +113,12 @@ struct MacDevicesPane: View {
                             row(d)
                         }
                     }
-                    Text("To add a device: on the new one choose “I already use Deadbolt” and type the account number below. Its request appears here and in the menu bar.")
-                        .font(.db(12)).foregroundStyle(DB.text3).fixedSize(horizontal: false, vertical: true)
+                    HStack(alignment: .top, spacing: 12) {
+                        Button { let o = LinkOffer.make(); offer = o; requests.watch(offer: o) } label: { Label("Link a new device…", systemImage: "qrcode") }
+                            .buttonStyle(MacButtonStyle(prominent: true))
+                        Text("Shows a code for the new device to scan. Without a camera, choose “I already use Deadbolt” there and type the account number below.")
+                            .font(.db(12)).foregroundStyle(DB.text3).fixedSize(horizontal: false, vertical: true)
+                    }
                 }
 
                 if let n = session.vault.accountNumber, let acct = try? AccountNumber(n) {
@@ -146,6 +151,22 @@ struct MacDevicesPane: View {
         .onChange(of: session.vault.accountNumber) { _, n in requests.watch(accountNumber: n) }
         .sheet(item: $reviewing, onDismiss: { requests.prune() }) { MacApproveSheet(model: $0) }
         .sheet(item: $removing) { MacRemoveDeviceSheet(device: $0) }
+        .sheet(isPresented: Binding(get: { offer != nil }, set: { if !$0 { offer = nil; requests.stopOffer() } })) {
+            MacSheet(title: "Link a new device", subtitle: "On the new iPhone choose “I already use Deadbolt”, then Scan a code, and point it here.", width: 420) {
+                if let offer, let qr = QRCode.image(offer.uri) {
+                    qr.resizable().interpolation(.none).scaledToFit().frame(width: 240, height: 240)
+                        .padding(14).background(.white, in: RoundedRectangle(cornerRadius: 14))
+                        .frame(maxWidth: .infinity).accessibilityLabel("Link code")
+                }
+                Text("Its request appears here to approve. Keep this open until it does. Anyone who photographs this code could ask to join, but nothing is shared until you approve.")
+                    .font(.db(12)).foregroundStyle(DB.text3).fixedSize(horizontal: false, vertical: true)
+            } footer: {
+                Button("Done") { offer = nil; requests.stopOffer() }.buttonStyle(MacButtonStyle(prominent: true))
+            }
+        }
+        .onChange(of: requests.pending.count) { _, n in
+            if n > 0, offer != nil, reviewing == nil { offer = nil; requests.stopOffer(); reviewing = requests.pending.last }
+        }
     }
 
     @ViewBuilder private var syncRow: some View {

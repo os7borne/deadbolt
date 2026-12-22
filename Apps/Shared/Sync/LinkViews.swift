@@ -1,6 +1,9 @@
 import CryptoKit
 import DeadboltCore
 import SwiftUI
+#if os(iOS)
+import VisionKit
+#endif
 
 /// Network work for linking runs in tasks owned by these models, never by a view: a sheet re-presenting
 /// (e.g. right after the QR scanner closes) must not cancel a request half-way.
@@ -13,6 +16,8 @@ final class JoinModel {
 
     var phase: Phase = .waiting
     var useAccountNumber = false
+    /// The person scanned a code shown by an existing device (see LinkOffer).
+    var scanned = false
     var accountNumber = ""
     private(set) var invite: LinkInvite?
     private let ephemeral = P256.KeyAgreement.PrivateKey()
@@ -27,6 +32,20 @@ final class JoinModel {
         let inv = LinkInvite(room: Link.newRoom(), ephemeral: ephemeral.publicKey.x963Representation, secret: Random32.bytes())
         invite = inv
         begin(room: inv.room, secret: inv.secret)
+    }
+
+    /// The person scanned the code an existing device is showing: join that room instead of waiting in our own.
+    func join(offer: LinkOffer) {
+        scanned = true; useAccountNumber = false
+        phase = .waiting
+        begin(room: offer.room, secret: offer.secret)
+    }
+
+    /// Back to showing our own code (the scan didn't lead anywhere).
+    func showCodeInstead() {
+        scanned = false
+        phase = .waiting
+        if let inv = invite { begin(room: inv.room, secret: inv.secret) }
     }
 
     func submitAccountNumber() {
@@ -102,6 +121,8 @@ struct JoinView: View {
     @Environment(VaultSession.self) private var session
     @Environment(\.dismiss) private var dismiss
     @State private var model = JoinModel()
+    @State private var scanning = false
+    @State private var scannedURI: String?
 
     var body: some View {
         NavigationStack {
@@ -126,6 +147,19 @@ struct JoinView: View {
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { model.cancel(); dismiss() } } }
         }
         .presentationBackground(DB.ground)
+        #if os(iOS)
+        // Handle the scan only once the scanner sheet has fully gone, so two sheets never fight.
+        .sheet(isPresented: $scanning, onDismiss: {
+            guard let uri = scannedURI else { return }
+            scannedURI = nil
+            if let offer = try? LinkOffer(uri: uri) { model.join(offer: offer) }
+            else if (try? LinkInvite(uri: uri)) != nil {
+                session.show("That code is from a new device", "Scan it on your existing device instead", style: .error)
+            } else { session.show("That isn’t a Deadbolt code", style: .error) }
+        }) {
+            LinkScanner { uri in scannedURI = uri; scanning = false }.ignoresSafeArea()
+        }
+        #endif
         .onAppear { model.start() }
         .onChange(of: model.phase) { _, p in
             if p == .done {
@@ -137,7 +171,21 @@ struct JoinView: View {
     }
 
     @ViewBuilder private var waiting: some View {
-        if !model.useAccountNumber, let inv = model.invite {
+        if model.scanned {
+            Text("Look at your other device. It should show a code for you to compare.").font(.db(15)).foregroundStyle(DB.text2)
+            HStack(spacing: 10) { ProgressView(); Text("Waiting for your other device…").font(.db(14)).foregroundStyle(DB.text2) }
+                .frame(maxWidth: .infinity).padding(.top, 20)
+            Button("Show my own code instead") { model.showCodeInstead() }
+                .buttonStyle(.plain).font(.db(15, .semibold)).foregroundStyle(DB.brass).frame(maxWidth: .infinity, minHeight: 44)
+        } else if !model.useAccountNumber, let inv = model.invite {
+            #if os(iOS)
+            if DataScannerViewController.isSupported {
+                Button { scanning = true } label: { Label("Scan a code from your other device", systemImage: "qrcode.viewfinder") }
+                    .buttonStyle(PrimaryButtonStyle())
+                Text("On a Mac, open Settings › Devices › Link a new device to show one. Or use this code on an iPhone:")
+                    .font(.db(13)).foregroundStyle(DB.text3)
+            }
+            #endif
             Text("On your other device, open **Devices › Link a new device** and scan this code.")
                 .font(.db(15)).foregroundStyle(DB.text2)
             if let qr = QRCode.image(inv.uri) {

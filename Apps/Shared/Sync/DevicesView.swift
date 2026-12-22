@@ -4,17 +4,30 @@ import SwiftUI
 import VisionKit
 #endif
 
-/// Watches the account-number link room for new devices asking to join (while this screen or the Mac panel is open).
+/// Watches link rooms for new devices asking to join (while this screen or the Mac panel is open): the account-number room,
+/// and, while a "scan this code" offer is showing, that offer's own room.
 @MainActor @Observable
 final class LinkRequests {
     private(set) var pending: [ApproveModel] = []
     private var seen = Set<String>()
     private var task: Task<Void, Never>?
+    private var offerTask: Task<Void, Never>?
 
     func watch(accountNumber: String?) {
         guard task == nil, let n = accountNumber else { return }
-        let room = Link.room(forAccountNumber: n)
-        task = Task { [weak self] in
+        task = poll(room: Link.room(forAccountNumber: n), secret: Data())
+    }
+
+    /// The new device scans the code of `offer`, so its request arrives in the offer's room and is sealed with its secret.
+    func watch(offer: LinkOffer) {
+        offerTask?.cancel()
+        offerTask = poll(room: offer.room, secret: offer.secret)
+    }
+
+    func stopOffer() { offerTask?.cancel(); offerTask = nil }
+
+    private func poll(room: String, secret: Data) -> Task<Void, Never> {
+        Task { [weak self] in
             var after = 0
             while !Task.isCancelled {
                 if let keys = try? DeviceIdentity.keys(),
@@ -23,7 +36,7 @@ final class LinkRequests {
                         after = max(after, seq)
                         guard m.kind == .hello, let h = m.hello, h.device != DeviceIdentity.id else { continue }
                         guard let self, self.seen.insert(h.device).inserted else { continue }
-                        self.pending.append(ApproveModel(room: room, hello: h, secret: Data()))
+                        self.pending.append(ApproveModel(room: room, hello: h, secret: secret))
                     }
                 }
                 try? await Task.sleep(for: .seconds(3))
@@ -31,7 +44,7 @@ final class LinkRequests {
         }
     }
 
-    func stop() { task?.cancel(); task = nil }
+    func stop() { task?.cancel(); task = nil; stopOffer() }
     /// Drop requests that were approved, denied or failed; keep ones the person just closed without deciding.
     func prune() { pending.removeAll { $0.phase != .review } }
 }
@@ -134,9 +147,9 @@ struct DevicesView: View {
 
     private var linkHint: String {
         #if os(iOS)
-        "On the new device choose “I already use Deadbolt”, then scan its code here — or type the account number below on it."
+        "On the new device choose “I already use Deadbolt”, then scan its code here. If it’s a Mac, type the account number below on it instead."
         #else
-        "On the new device choose “I already use Deadbolt” and type the account number below. Its request appears here and in the menu bar."
+        "On the new device choose “I already use Deadbolt”. A Mac there shows a code you scan here; otherwise type the account number below on it."
         #endif
     }
 

@@ -117,6 +117,30 @@ public struct LinkInvite: Equatable, Sendable {
     }
 }
 
+/// What a QR code on an EXISTING device carries when it invites a new device to scan it:
+/// `deadbolt://offer?v=1&r=<room>&s=<secret>`. The new device joins that room with this secret, exactly as it would with
+/// its own `LinkInvite`; the existing device then sees the request, both show the same 4-digit code, and the owner approves.
+/// (Reverse of `LinkInvite`, for existing devices that have no camera, such as a Mac.)
+public struct LinkOffer: Equatable, Sendable {
+    public let room: String
+    public let secret: Data
+
+    public var uri: String { "deadbolt://offer?v=1&r=\(room)&s=\(secret.base64URL)" }
+
+    public init(room: String, secret: Data) { self.room = room; self.secret = secret }
+
+    /// A fresh room and secret.
+    public static func make() -> LinkOffer { LinkOffer(room: Link.newRoom(), secret: Random.bytes(32)) }
+
+    public init(uri: String) throws {
+        guard let c = URLComponents(string: uri), c.scheme == "deadbolt", c.host == "offer" else { throw SyncError.badLink("Not a Deadbolt link code from another device") }
+        let q = Dictionary((c.queryItems ?? []).map { ($0.name, $0.value ?? "") }, uniquingKeysWith: { a, _ in a })
+        guard q["v"] == "1", let r = q["r"], r.count == 32, r.allSatisfy(\.isHexDigit),
+              let s = q["s"].flatMap(Data.init(base64URL:)), s.count == 32 else { throw SyncError.badLink("This link code is damaged or from a newer version") }
+        self.init(room: r, secret: s)
+    }
+}
+
 public enum Link {
     /// A fresh random room for a QR link (16 bytes, hex).
     public static func newRoom() -> String { Random.bytes(16).map { String(format: "%02x", $0) }.joined() }
