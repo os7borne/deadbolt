@@ -3,6 +3,20 @@
     <channel>
         <title>Deadbolt</title>
         <item>
+            <title>0.1.8</title>
+            <pubDate>Wed, 23 Dec 2026 02:14:48 +0530</pubDate>
+            <link>https://deadbolt.osborne.vc/</link>
+            <sparkle:version>10</sparkle:version>
+            <sparkle:shortVersionString>0.1.8</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>15.0</sparkle:minimumSystemVersion>
+            <description><![CDATA[<meta charset="utf-8"><style>body{font:13px -apple-system,sans-serif}code{font:12px ui-monospace}</style><ul>
+<li>Fixed linking a new device when your vault is large: the Mac now sends it in several pieces instead of one, so it no longer fails with &quot;Relay said 413: Too large&quot;.</li>
+<li>Linking a new iPhone from your Mac by scanning the code the Mac shows now works.</li>
+<li>iPhone: Settings › Backups has a &quot;Use iCloud Drive&quot; button that saves your encrypted backups to a Deadbolt folder in iCloud Drive. Only your 24 recovery words can open them.</li>
+</ul>]]></description>
+            <enclosure url="https://deadbolt.osborne.vc/updates/Deadbolt-0.1.8.zip" length="8389323" type="application/octet-stream" sparkle:edSignature="ZSBve6dGnGZcMdFWVMU1UMWB2ZX7k/BuREQQOnwa1yk8Psq2k22n6C8oFdn1n08/FaH4QpnVH6SBJ7XgbuYyDQ=="/>
+        </item>
+        <item>
             <title>0.1.6</title>
             <pubDate>Wed, 23 Dec 2026 01:18:15 +0530</pubDate>
             <link>https://deadbolt.osborne.vc/</link>
@@ -30,22 +44,6 @@
 <li>Linking a device: the code screen no longer says &quot;iPhone&quot; when the other device is a Mac, and the unlock screen after linking says which master password to use.</li>
 </ul>]]></description>
             <enclosure url="https://deadbolt.osborne.vc/updates/Deadbolt-0.1.5.zip" length="8350647" type="application/octet-stream" sparkle:edSignature="VxVJ8WOzSFAzaUKNM/4yyoFEelo/AysCGYaZEw7W6bOJ6izAj4xvClKUPp/972eVBX9BjBR1GaW+t3IKC63iAw=="/>
-        </item>
-        <item>
-            <title>0.1.4</title>
-            <pubDate>Tue, 22 Dec 2026 17:39:29 +0530</pubDate>
-            <link>https://deadbolt.osborne.vc/</link>
-            <sparkle:version>6</sparkle:version>
-            <sparkle:shortVersionString>0.1.4</sparkle:shortVersionString>
-            <sparkle:minimumSystemVersion>15.0</sparkle:minimumSystemVersion>
-            <description><![CDATA[<meta charset="utf-8"><style>body{font:13px -apple-system,sans-serif}code{font:12px ui-monospace}</style><ul>
-<li>Safer key changes: if you remove a device while offline, or Deadbolt is closed halfway, the new vault key is now saved and finished the next time you sync, instead of leaving your devices on different keys.</li>
-<li>If two devices remove someone at the same moment, one change wins cleanly and the other device catches up.</li>
-<li>A device that has been away too long to catch up now says so in the sync status, and asks a peer for everything after a key change.</li>
-<li>iPhone: Settings › AutoFill shows whether unlocking with your master password inside AutoFill fits in the memory iOS allows.</li>
-<li>Chrome extension 0.6.5: picking a suggestion no longer closes sign-in pop-ups, and pages can no longer trigger a save prompt with a fake click.</li>
-</ul>]]></description>
-            <enclosure url="https://deadbolt.osborne.vc/updates/Deadbolt-0.1.4.zip" length="8194039" type="application/octet-stream" sparkle:edSignature="Cf/ZdJQItV8JxBqlH1kuWGTIL5vnH5cDTEhauKddqGwIlimwonGo66YXGnLurMfU8MaWhAC5Bzir4nHazW15BQ=="/>
         </item>
     </channel>
 </rss>

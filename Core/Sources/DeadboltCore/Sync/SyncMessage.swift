@@ -66,10 +66,16 @@ public struct LinkMessage: Codable, Equatable, Sendable {
     public var hello: Hello?
     public var ephemeral: Data?           // accept: the approver's ephemeral public key
     public var approver: String?          // unused since v1.1 (approver name now travels sealed); kept for decoding
-    public var sealed: Data?              // accept: approver Details · details: new device Details · vault: VaultFile
+    public var sealed: Data?              // accept: approver Details · details: new device Details · vault: VaultFile (or one piece of it)
+    /// A big vault travels in several `vault` messages (the relay refuses bodies over ~1.5 MB). `part` is 0-based; both are
+    /// nil for a vault that fits in one message (the original format, so older builds still read small vaults).
+    public var part: Int?
+    public var parts: Int?
 
-    public init(kind: Kind, hello: Hello? = nil, ephemeral: Data? = nil, approver: String? = nil, sealed: Data? = nil) {
+    public init(kind: Kind, hello: Hello? = nil, ephemeral: Data? = nil, approver: String? = nil, sealed: Data? = nil,
+                part: Int? = nil, parts: Int? = nil) {
         self.kind = kind; self.hello = hello; self.ephemeral = ephemeral; self.approver = approver; self.sealed = sealed
+        self.part = part; self.parts = parts
     }
 
     /// Public keys only: nothing here identifies the person or the device to the relay.
@@ -138,6 +144,41 @@ public struct LinkOffer: Equatable, Sendable {
         guard q["v"] == "1", let r = q["r"], r.count == 32, r.allSatisfy(\.isHexDigit),
               let s = q["s"].flatMap(Data.init(base64URL:)), s.count == 32 else { throw SyncError.badLink("This link code is damaged or from a newer version") }
         self.init(room: r, secret: s)
+    }
+}
+
+/// Splitting a sealed vault into relay-sized pieces and putting it back together.
+public enum LinkChunks {
+    /// Bytes per piece before base64 (about 0.8 MB on the wire, under the relay's 1.5 MB body limit).
+    public static let pieceSize = 600_000
+    /// A link room holds 40 messages in total, and hello/accept/details/deny use a few of them.
+    public static let maxParts = 30
+
+    /// The `vault` messages for `sealed`: one plain message when it fits, otherwise numbered pieces.
+    public static func messages(for sealed: Data, pieceSize: Int = pieceSize) throws -> [LinkMessage] {
+        guard sealed.count > pieceSize else { return [LinkMessage(kind: .vault, sealed: sealed)] }
+        let n = (sealed.count + pieceSize - 1) / pieceSize
+        guard n <= maxParts else { throw SyncError.badLink("This vault is too large to link in one go") }
+        return (0..<n).map { i in
+            LinkMessage(kind: .vault, sealed: sealed.subdata(in: (i * pieceSize)..<min(sealed.count, (i + 1) * pieceSize)), part: i, parts: n)
+        }
+    }
+
+    /// Collects pieces as they arrive (any order, repeats ignored) and returns the whole sealed vault once all are in.
+    public struct Assembler: Sendable {
+        private var total: Int?
+        private var got: [Int: Data] = [:]
+        public init() {}
+
+        public mutating func add(_ m: LinkMessage) -> Data? {
+            guard m.kind == .vault, let sealed = m.sealed else { return nil }
+            guard let n = m.parts, let i = m.part else { return sealed } // not split
+            guard n >= 2, n <= LinkChunks.maxParts, (0..<n).contains(i), total == nil || total == n else { return nil }
+            total = n
+            got[i] = sealed
+            guard got.count == n else { return nil }
+            return (0..<n).reduce(into: Data()) { $0.append(got[$1]!) }
+        }
     }
 }
 

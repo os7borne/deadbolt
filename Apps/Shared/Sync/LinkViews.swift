@@ -74,6 +74,7 @@ final class JoinModel {
             try await relay.post(link: room, LinkMessage(kind: .hello, hello: h))
 
             var after = 0
+            var pieces = LinkChunks.Assembler()
             while !Task.isCancelled {
                 for (seq, m) in (try? await relay.fetch(link: room, after: after)) ?? [] {
                     after = max(after, seq)
@@ -89,8 +90,9 @@ final class JoinModel {
                         try await relay.post(link: room, LinkMessage(kind: .details, sealed: try Link.seal(mine, key: d.key, from: "new")))
                         phase = .confirm(code: d.code, by: approver?.name ?? "your other device")
                     case .vault:
-                        guard let key = linkKey, let sealed = m.sealed else { continue }
+                        guard let key = linkKey else { continue }
                         phase = .receiving
+                        guard let sealed = pieces.add(m) else { continue } // more pieces to come
                         do {
                             try AppConfig.store.write(try Link.openVault(sealed, key: key))
                             AppConfig.defaults.set(true, forKey: "linkedFresh")

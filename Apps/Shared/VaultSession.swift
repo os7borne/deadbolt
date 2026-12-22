@@ -255,9 +255,9 @@ final class VaultSession {
         let record = DeviceRecord(id: hello.device, name: details.name, model: details.model, platform: details.platform,
                                   signingKey: hello.signingKey, agreementKey: hello.agreementKey)
         try mutate { $0.upsertDevice(record) }
-        var m = LinkMessage(kind: .vault)
-        m.sealed = try Link.sealVault(try store.read(), key: linkKey) // still locked by the master password
-        try await relay.post(link: room, m)
+        let sealed = try Link.sealVault(try store.read(), key: linkKey) // still locked by the master password
+        // A big vault goes in several messages: the relay refuses bodies over ~1.5 MB.
+        for m in try LinkChunks.messages(for: sealed) { try await relay.post(link: room, m) }
         await sync.syncNow()
     }
 
