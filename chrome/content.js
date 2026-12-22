@@ -128,6 +128,12 @@
   const host = document.createElement("deadbolt-ui");
   host.style.cssText = "all: initial; position: fixed; z-index: 2147483647; top: 0; left: 0;";
   const root = host.attachShadow({ mode: "closed" });
+  // Our menu sits outside any modal the page has open. Dialog libraries (Radix, Headless UI, MUI…) close on a pointer
+  // event outside the dialog, so a click on our menu would dismiss the sign-in modal. Stop those events here, at the
+  // host (bubble phase: our own buttons inside the shadow root have already handled them). The page never sees them.
+  for (const t of ["pointerdown", "pointerup", "mousedown", "mouseup", "click", "touchstart", "touchend", "focusin"]) {
+    host.addEventListener(t, (e) => e.stopPropagation());
+  }
   root.innerHTML = `
     <style>
       :host { all: initial; }
