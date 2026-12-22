@@ -548,6 +548,7 @@
 
   document.addEventListener("submit", (e) => { capture(e.target, e.submitter); rememberStepUser(e.target); }, true);
   document.addEventListener("click", (e) => {
+    if (!e.isTrusted) return;   // a click the page made itself must not start a save prompt (only a real click counts)
     const b = e.target.closest?.('button, input[type="submit"], input[type="image"], [role="button"], a');
     if (!b || host.contains(b)) return;
     const form = b.form || b.closest("form");
