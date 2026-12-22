@@ -10,8 +10,27 @@ enum Backups {
     static let interval: TimeInterval = 7 * 24 * 3600
 
     static var folderName: String? {
-        resolveFolder().map { $0.lastPathComponent }
+        if usesICloud, resolveFolder() != nil { return "iCloud Drive › Deadbolt" }
+        return resolveFolder().map { $0.lastPathComponent }
     }
+
+    /// iPhone only: backups go to Deadbolt's own iCloud Drive folder (the app's iCloud container, shown in Files).
+    static var usesICloud: Bool { AppConfig.defaults.string(forKey: "backupICloudPath") != nil }
+
+    #if os(iOS)
+    nonisolated static let iCloudContainer = "iCloud.com.osborne.deadbolt"
+
+    /// Switches backups to the app's iCloud Drive folder. The first lookup of the container can be slow or fail
+    /// (signed out of iCloud, iCloud Drive off), so it runs off the main thread and reports a plain reason.
+    static func chooseICloud() async throws {
+        let container = await Task.detached { FileManager.default.url(forUbiquityContainerIdentifier: iCloudContainer) }.value
+        guard let container else { throw BackupError.iCloudUnavailable }
+        let docs = container.appendingPathComponent("Documents", isDirectory: true)
+        try FileManager.default.createDirectory(at: docs, withIntermediateDirectories: true)
+        AppConfig.defaults.removeObject(forKey: "backupFolderBookmark")
+        AppConfig.defaults.set(docs.path, forKey: "backupICloudPath")
+    }
+    #endif
 
     static var lastBackup: Date? {
         get { AppConfig.defaults.object(forKey: "lastBackupAt") as? Date }
@@ -28,11 +47,19 @@ enum Backups {
         let data = try url.bookmarkData(options: [], includingResourceValuesForKeys: nil, relativeTo: nil)
         #endif
         AppConfig.defaults.set(data, forKey: "backupFolderBookmark")
+        AppConfig.defaults.removeObject(forKey: "backupICloudPath")
     }
 
-    static func forgetFolder() { AppConfig.defaults.removeObject(forKey: "backupFolderBookmark") }
+    static func forgetFolder() {
+        AppConfig.defaults.removeObject(forKey: "backupFolderBookmark")
+        AppConfig.defaults.removeObject(forKey: "backupICloudPath")
+    }
 
     private static func resolveFolder() -> URL? {
+        if let path = AppConfig.defaults.string(forKey: "backupICloudPath") {
+            var isDir: ObjCBool = false
+            return FileManager.default.fileExists(atPath: path, isDirectory: &isDir) && isDir.boolValue ? URL(fileURLWithPath: path, isDirectory: true) : nil
+        }
         guard let data = AppConfig.defaults.data(forKey: "backupFolderBookmark") else { return nil }
         var stale = false
         #if os(macOS)
@@ -90,9 +117,10 @@ enum Backups {
 }
 
 enum BackupError: LocalizedError {
-    case noFolder, noRecoveryKey
+    case noFolder, noRecoveryKey, iCloudUnavailable
     var errorDescription: String? {
         switch self {
+        case .iCloudUnavailable: "iCloud Drive isn’t available. Check that you’re signed in to iCloud and that iCloud Drive is on for Deadbolt (Settings › your name › iCloud › Drive)."
         case .noFolder: "Choose a backup folder first."
         case .noRecoveryKey: "This vault has no recovery words stored, so it can’t make backups."
         }

@@ -15,8 +15,8 @@ packages:
 settings:
   base:
     SWIFT_VERSION: "6.0"
-    MARKETING_VERSION: "0.1.6"
-    CURRENT_PROJECT_VERSION: "8"
+    MARKETING_VERSION: "0.1.7"
+    CURRENT_PROJECT_VERSION: "9"
     DEVELOPMENT_TEAM: 4CMN2DUGUL
     CODE_SIGN_STYLE: Automatic
     ENABLE_USER_SCRIPT_SANDBOXING: YES
@@ -36,6 +36,9 @@ targets:
         com.apple.security.application-groups: [group.com.osborne.deadbolt]
         keychain-access-groups: [$(AppIdentifierPrefix)com.osborne.deadbolt.shared]
         aps-environment: development
+        com.apple.developer.icloud-container-identifiers: [iCloud.com.osborne.deadbolt]
+        com.apple.developer.icloud-services: [CloudDocuments]
+        com.apple.developer.ubiquity-container-identifiers: [iCloud.com.osborne.deadbolt]
     info:
       path: Apps/iOS/Info.plist
       properties:
@@ -48,6 +51,11 @@ targets:
         NSFaceIDUsageDescription: Unlock your Deadbolt vault.
         NSCameraUsageDescription: Scan QR codes to link a new device or add a one-time code.
         UIBackgroundModes: [remote-notification]
+        NSUbiquitousContainers:
+          iCloud.com.osborne.deadbolt:
+            NSUbiquitousContainerIsDocumentScopePublic: true
+            NSUbiquitousContainerName: Deadbolt
+            NSUbiquitousContainerSupportedFolderLevels: Any
         DeadboltKeychainGroup: $(DEVELOPMENT_TEAM).com.osborne.deadbolt.shared
         LSApplicationCategoryType: public.app-category.utilities
     settings:

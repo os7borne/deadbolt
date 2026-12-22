@@ -211,6 +211,10 @@ struct DevicesView: View {
 
     private func openInvite(_ uri: String) async {
         do {
+            if (try? LinkOffer(uri: uri)) != nil {
+                session.show("That code is from an existing device", "Scan it on the new device instead", style: .error)
+                return
+            }
             let inv = try LinkInvite(uri: uri)
             let client = RelayClient(base: SyncConfig.relay, device: DeviceIdentity.id, keys: try DeviceIdentity.keys())
             for _ in 0..<10 {
@@ -302,7 +306,7 @@ struct LinkScanner: UIViewControllerRepresentable {
 
         func dataScanner(_ scanner: DataScannerViewController, didAdd items: [RecognizedItem], allItems: [RecognizedItem]) {
             for case .barcode(let b) in items {
-                guard !done, let s = b.payloadStringValue, s.hasPrefix("deadbolt://link") else { continue }
+                guard !done, let s = b.payloadStringValue, s.hasPrefix("deadbolt://") else { continue }
                 done = true
                 scanner.stopScanning()
                 found(s)

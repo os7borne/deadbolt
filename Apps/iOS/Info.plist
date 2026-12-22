@@ -28,6 +28,18 @@
 	<string>Scan QR codes to link a new device or add a one-time code.</string>
 	<key>NSFaceIDUsageDescription</key>
 	<string>Unlock your Deadbolt vault.</string>
+	<key>NSUbiquitousContainers</key>
+	<dict>
+		<key>iCloud.com.osborne.deadbolt</key>
+		<dict>
+			<key>NSUbiquitousContainerIsDocumentScopePublic</key>
+			<true/>
+			<key>NSUbiquitousContainerName</key>
+			<string>Deadbolt</string>
+			<key>NSUbiquitousContainerSupportedFolderLevels</key>
+			<string>Any</string>
+		</dict>
+	</dict>
 	<key>UIBackgroundModes</key>
 	<array>
 		<string>remote-notification</string>

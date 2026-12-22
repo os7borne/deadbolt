@@ -234,7 +234,7 @@ struct BackupSettingsView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
-                Text("Deadbolt saves an encrypted copy of your vault to a folder you choose, every week and after big changes like an import. Only your 24 recovery words can open it.")
+                Text("Deadbolt saves an encrypted copy of your vault to a folder you choose (on iPhone, iCloud Drive in one tap), every week and after big changes like an import. Only your 24 recovery words can open it.")
                     .font(.db(15)).foregroundStyle(DB.text2)
                 Card {
                     HStack {
@@ -247,6 +247,30 @@ struct BackupSettingsView: View {
                             .buttonStyle(.plain).font(.db(15, .semibold)).foregroundStyle(DB.brass).frame(minHeight: 44)
                     }
                     .padding(.horizontal, 16).frame(minHeight: 60)
+                    #if os(iOS)
+                    CardDivider()
+                    Button {
+                        Task {
+                            working = true
+                            do {
+                                try await Backups.chooseICloud()
+                                folder = Backups.folderName
+                                try Backups.write(session.vault)
+                                last = Backups.lastBackup
+                                session.show("Backups are on", "Saved to iCloud Drive › Deadbolt")
+                            } catch { session.show("Couldn’t use iCloud Drive", error.friendly, style: .error) }
+                            working = false
+                        }
+                    } label: {
+                        HStack {
+                            Label("Use iCloud Drive", systemImage: "icloud").font(.db(16)).foregroundStyle(DB.brass)
+                            Spacer()
+                            if Backups.usesICloud { Image(systemName: "checkmark").foregroundStyle(DB.good) }
+                        }
+                        .padding(.horizontal, 16).frame(minHeight: 52)
+                    }
+                    .buttonStyle(.plain).disabled(working)
+                    #endif
                     CardDivider()
                     HStack {
                         Text("Last backup").font(.db(16))
@@ -263,7 +287,7 @@ struct BackupSettingsView: View {
                 } label: { if working { ProgressView().tint(DB.onBrass) } else { Text("Back up now") } }
                     .buttonStyle(PrimaryButtonStyle())
                     .disabled(folder == nil || working)
-                Text("Tip: iCloud Drive keeps the file off this device, but Apple only ever sees encrypted data. A USB drive kept somewhere safe works too. Deadbolt keeps the newest \(Backups.keep) backups in the folder.")
+                Text("Tip: iCloud Drive keeps the file off this device (it appears in Files › iCloud Drive › Deadbolt), and Apple only ever sees encrypted data. A USB drive kept somewhere safe works too. Deadbolt keeps the newest \(Backups.keep) backups in the folder.")
                     .font(.db(13)).foregroundStyle(DB.text3)
             }
             .padding(20)
