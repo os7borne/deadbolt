@@ -47,6 +47,25 @@ struct RelayIntegrationTests {
         await #expect(throws: RelayError.self) { try await c.addMember(mailbox: box, device: "X", signingKey: bRec.signingKey) }
     }
 
+    @Test func onlyOneKeyChangeIsAnnouncedPerMailbox() async throws {
+        let old = VaultKey.generate(epoch: 1)
+        let (a, aKeys, _) = try device("A-\(UUID().uuidString.prefix(8))")
+        let (b, bKeys, bRec) = try device("B-\(UUID().uuidString.prefix(8))")
+        try await a.create(mailbox: old.mailboxID)
+        try await a.addMember(mailbox: old.mailboxID, device: b.device, signingKey: bRec.signingKey)
+        let fromA = try SyncMessage.make(.rotate, data: Data("A's key".utf8), from: a.device, keys: aKeys, vaultKey: old)
+        let fromB = try SyncMessage.make(.rotate, data: Data("B's key".utf8), from: b.device, keys: bKeys, vaultKey: old)
+
+        let seq = try await a.send(mailbox: old.mailboxID, fromA)
+        #expect(try await a.send(mailbox: old.mailboxID, fromA) == seq)                        // an identical retry is fine
+        await #expect(throws: RelayError.http(409, "A key change was already announced")) {     // a different one loses
+            _ = try await b.send(mailbox: old.mailboxID, fromB)
+        }
+        let delta = try SyncMessage.make(.delta, payload: Vault(), from: b.device, keys: bKeys, vaultKey: old)
+        _ = try await b.send(mailbox: old.mailboxID, delta)                                     // ordinary messages are unaffected
+        #expect(try await b.fetch(mailbox: old.mailboxID, after: 0).messages.count == 2)        // announcement + delta, no duplicate
+    }
+
     @Test func rejectsBadSignaturesAndStaleClocks() async throws {
         let box = VaultKey.generate().mailboxID
         let (a, _, _) = try device("A-\(UUID().uuidString.prefix(8))")

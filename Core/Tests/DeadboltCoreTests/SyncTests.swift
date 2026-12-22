@@ -368,12 +368,15 @@ private struct Device {
     }
 
     @Test func resumeStepFollowsTheVaultFileOnDisk() throws {
-        let j = try journal(epoch: 3)
+        var j = try journal(epoch: 3)
         #expect(j.epoch == 3)
-        #expect(j.step(storedEpoch: 2) == .commitLocally)   // crashed before the local re-seal
-        #expect(j.step(storedEpoch: 3) == .announce)        // re-sealed, announcement not confirmed yet
-        #expect(j.step(storedEpoch: 4) == .discard)         // a later rotation already happened
-        #expect(j.step(storedEpoch: 1) == .discard)         // nonsense: never guess
+        #expect(j.step(storedEpoch: 2) == .announceThenCommit)  // crashed early: nothing confirmed, nothing re-sealed
+        #expect(j.step(storedEpoch: 3) == .announceOnly)        // re-sealed here, announcement not confirmed yet
+        #expect(j.step(storedEpoch: 4) == .discard)             // a later rotation already happened
+        #expect(j.step(storedEpoch: 1) == .discard)             // nonsense: never guess
+        j.announced = true
+        #expect(j.step(storedEpoch: 2) == .commitLocally)       // announced, crashed before the local re-seal
+        #expect(j.step(storedEpoch: 3) == .discard)             // finished
     }
 
     @Test func survivesBeingWrittenToDisk() throws {

@@ -74,6 +74,11 @@ final class SyncEngine {
         if (try? await relay.registerPush(mailbox: mailbox, token: token)) != nil { AppConfig.defaults.set(token, forKey: marker) }
     }
 
+    /// When a gap in the mailbox was first noticed (messages expired before this device saw them).
+    private func gapKey(_ box: String) -> String { "syncGapSince-\(box.prefix(16))" }
+    /// How long a request for everything may go unanswered before the device says it needs linking again.
+    static let staleAfter: TimeInterval = 3 * 24 * 3600
+
     /// Position in the current mailbox. Kept per mailbox, because a key rotation moves everyone to a new one.
     private func lastSeq(_ box: String) -> Int { AppConfig.defaults.integer(forKey: "syncLastSeq-\(box.prefix(16))") }
     private func setLastSeq(_ box: String, _ v: Int) { AppConfig.defaults.set(v, forKey: "syncLastSeq-\(box.prefix(16))") }
@@ -137,8 +142,17 @@ final class SyncEngine {
                 lastSent = session.vault.newestClock
             }
 
+            // A key change just reached this device: changes from before it may have expired from the old mailbox while
+            // the device was away, so ask a peer for everything once (merging is idempotent).
+            let wantedKey = "snapshotWanted-\(box.prefix(16))"
+            if AppConfig.defaults.bool(forKey: wantedKey) {
+                try await relay.send(mailbox: box, try SyncMessage.make(.snapshotRequest, payload: Vault(), from: me, keys: keys, vaultKey: key))
+                AppConfig.defaults.removeObject(forKey: wantedKey)
+            }
+
             // Pull
             var after = lastSeq(box)
+            var heardFromPeer = false
             var rotated = false
             pull: while true {
                 let page = try await relay.fetch(mailbox: box, after: after)
@@ -146,10 +160,12 @@ final class SyncEngine {
                     // Messages expired before we saw them (offline > 7 days) or the mailbox was reset: ask for everything.
                     try await relay.send(mailbox: box, try SyncMessage.make(.snapshotRequest, payload: Vault(), from: me, keys: keys, vaultKey: key))
                     after = max(0, page.oldest - 1)
+                    if AppConfig.defaults.object(forKey: gapKey(box)) == nil { AppConfig.defaults.set(Date(), forKey: gapKey(box)) }
                 }
                 for e in page.messages {
                     after = max(after, e.seq)
                     guard e.from != me else { continue }
+                    heardFromPeer = true
                     if await handle(e, session: session, relay: relay, keys: keys, key: key, mailbox: box) {
                         rotated = true                     // new key, new mailbox: stop reading the old one
                         break pull
@@ -161,10 +177,19 @@ final class SyncEngine {
                 try await relay.ack(mailbox: box, seq: after)
                 setLastSeq(box, after)
             }
+            if heardFromPeer { AppConfig.defaults.removeObject(forKey: gapKey(box)) }
             if rotated {
+                if let next = session.key?.mailboxID { AppConfig.defaults.set(true, forKey: "snapshotWanted-\(next.prefix(16))") }
+                AppConfig.defaults.removeObject(forKey: gapKey(box))
                 status = .syncing
                 running = false
                 await syncNow()                            // continue in the new mailbox right away
+                return
+            }
+            // Messages expired while this device was away and no other device has answered the request for everything.
+            // The likely reason: they changed the vault key meanwhile and the announcement expired too.
+            if let since = AppConfig.defaults.object(forKey: gapKey(box)) as? Date, Date().timeIntervalSince(since) > Self.staleAfter {
+                status = .offline("This device was away too long to catch up. Link it again from another device.")
                 return
             }
             status = .upToDate(Date())

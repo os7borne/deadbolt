@@ -265,6 +265,7 @@ export class Mailbox {
     for (const col of ["token TEXT", "pushed INTEGER NOT NULL DEFAULT 0"]) {
       try { this.sql.exec(`ALTER TABLE members ADD COLUMN ${col}`); } catch { /* already there */ }
     }
+    try { this.sql.exec(`ALTER TABLE messages ADD COLUMN rotate INTEGER NOT NULL DEFAULT 0`); } catch { /* already there */ }
   }
 
   /** Wake the other members' iPhones (silent push), no more than every 15 s each. */
@@ -332,8 +333,17 @@ export class Mailbox {
 
       case "POST messages": {
         if (this.sql.exec(`SELECT COUNT(*) AS n FROM messages`).one().n >= MAX_MESSAGES) return fail(429, "Mailbox full");
+        // A key change is announced once per mailbox. If two devices remove someone at the same moment, only the first
+        // announcement is accepted (compare-and-set); the other device finds out here and adopts the winner's key.
+        // Sending the same announcement again (a retry after a lost reply) is fine.
+        const isRotate = parseJSON(auth.body)?.kind === "rotate";
+        if (isRotate) {
+          const body = b64.encode(auth.body);
+          const first = this.sql.exec(`SELECT seq, body FROM messages WHERE rotate = 1 ORDER BY seq LIMIT 1`).toArray()[0];
+          if (first) return first.body === body ? json({ seq: first.seq }) : fail(409, "A key change was already announced");
+        }
         const seq = this.latest() + 1;
-        this.sql.exec(`INSERT INTO messages (seq, sender, at, body) VALUES (?, ?, ?, ?)`, seq, auth.device, Date.now(), b64.encode(auth.body));
+        this.sql.exec(`INSERT INTO messages (seq, sender, at, body, rotate) VALUES (?, ?, ?, ?, ?)`, seq, auth.device, Date.now(), b64.encode(auth.body), isRotate ? 1 : 0);
         this.sql.exec(`INSERT OR REPLACE INTO meta (k, v) VALUES ('latest', ?)`, seq);
         this.sql.exec(`UPDATE members SET cursor = MAX(cursor, ?) WHERE device = ?`, seq, auth.device);
         await this.ensureAlarm();

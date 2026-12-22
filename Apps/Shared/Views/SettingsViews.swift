@@ -83,6 +83,17 @@ struct GeneratorView: View {
 }
 
 struct SettingsView: View {
+    #if os(iOS)
+    /// What the last password unlock inside the AutoFill sheet showed about memory (see MemoryProbe). nil = nothing to say.
+    static var autofillMemoryNote: (text: String, bad: Bool)? {
+        switch MemoryProbe.outcome {
+        case .notRun: return nil
+        case .fine(let mib, _): return ("AutoFill password unlock: OK (\(mib) MB to spare)", false)
+        case .tight(let mib, _): return ("AutoFill password unlock worked but came close to iOS’s memory limit (\(mib) MB to spare). Use Face ID in AutoFill, and tell the developer.", true)
+        case .killed: return ("The last password unlock inside AutoFill didn’t finish — iOS probably stopped it for using too much memory. Use Face ID in AutoFill, or unlock in the Deadbolt app first.", true)
+        }
+    }
+    #endif
     @Environment(VaultSession.self) private var session
     @State private var biometrics = Prefs.biometricsEnabled
     @State private var lockAfter = Prefs.lockAfter
@@ -149,6 +160,13 @@ struct SettingsView: View {
                             }
                         }
                         .padding(.horizontal, 16).frame(minHeight: 56)
+                        #if os(iOS)
+                        if let note = Self.autofillMemoryNote {
+                            CardDivider()
+                            Text(note.text).font(.db(13)).foregroundStyle(note.bad ? DB.danger : DB.text2)
+                                .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 16).padding(.vertical, 12)
+                        }
+                        #endif
                         CardDivider()
                         #if os(macOS)
                         Toggle("Open Deadbolt at login", isOn: $atLogin).tint(DB.brass).padding(.horizontal, 16).frame(minHeight: 52)

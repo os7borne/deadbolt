@@ -74,6 +74,9 @@ public struct RotationJournal: Codable, Equatable, Sendable {
     public let members: [Member]
     public let announcement: SyncMessage
     public let file: VaultFile
+    /// True once the relay accepted the announcement (it accepts only ONE per mailbox, so this is the moment this
+    /// device's key wins if another device removed someone at the same time).
+    public var announced = false
 
     public init(removed: String, oldMailbox: String, newMailbox: String, members: [Member], announcement: SyncMessage, file: VaultFile) {
         self.removed = removed; self.oldMailbox = oldMailbox; self.newMailbox = newMailbox
@@ -84,20 +87,22 @@ public struct RotationJournal: Codable, Equatable, Sendable {
     public var epoch: UInt32? { file.epoch }
 
     public enum Step: Equatable, Sendable {
-        /// The local vault was never re-sealed (a crash between writing the journal and the vault file): write
-        /// `file`, then ask for the master password, because the Face ID copy of the key is the old one.
+        /// Crashed before the local re-seal and before the announcement was confirmed: announce, then write `file`
+        /// and ask for the master password (the Face ID copy of the key is the old one).
+        case announceThenCommit
+        /// The announcement went out but the local vault was never re-sealed: write `file`, ask for the master password.
         case commitLocally
-        /// The local vault is on the new key: create the new mailbox, add the members, send the announcement.
-        case announce
-        /// Already past this rotation (a later one happened, or the journal is damaged): drop the journal.
+        /// The local vault is on the new key; only the announcement is unconfirmed.
+        case announceOnly
+        /// Already past this rotation (or the journal is damaged): drop it.
         case discard
     }
 
     /// What to do now, given the epoch of the vault file on disk.
     public func step(storedEpoch: UInt32) -> Step {
         guard let target = epoch else { return .discard }
-        if storedEpoch + 1 == target { return .commitLocally }
-        if storedEpoch == target { return .announce }
+        if storedEpoch + 1 == target { return announced ? .commitLocally : .announceThenCommit }
+        if storedEpoch == target { return announced ? .discard : .announceOnly }
         return .discard
     }
 }

@@ -1,6 +1,6 @@
 # Deadbolt — security model and review
 
-Last review: 2026-11-19 (full pass over every surface, before moving real passwords in).
+Last review: 2026-12-22 (follow-up on what was added since 2026-11-19; the full pass was 2026-11-19, before moving real passwords in).
 
 ## What Deadbolt protects against
 
@@ -73,10 +73,24 @@ Added 2026-11-20 (generator, custom fields, codes, HUD, AutoFill):
 - **Mac AutoFill** now needs the AutoFill-provider entitlement on the host app as well as the extension (both signed by this team); no change to what the extension can read (same app-group vault, same biometric gate).
 - **Device names** shown to the user are derived locally from the stored model string; nothing new is sent anywhere.
 
+## Review 2026-12-22 — what was added since the full pass
+
+Scope: passwordless logins and the email-only save, cards/identities and in-page fill (Chrome 0.4–0.6), Sparkle updates, key rotation, parsers.
+
+| # | Finding | Severity | Status |
+|---|---|---|---|
+| R14 | A click the *page* synthesised (`element.click()`) could start the save-on-click logic, so a hostile page could pop a "Save this login?" prompt for an email it pre-filled. Needed the owner's approval to save anything, and a saved login only ever fills on that page's own site | Low | **Fixed**: only trusted clicks count (extension 0.6.5) |
+| R15 | Two devices removing different devices at the same moment each invented their own next key; devices could end up split across two keys | Medium | **Fixed**: the relay accepts one key-change announcement per mailbox (compare-and-set, identical retries allowed); the loser adopts the winner's key and rotates again to exclude anyone the winner's list still included. Needs the relay redeployed |
+| R16 | Key rotation wasn't resumable (crash or lost connection between announcing the key and re-sealing locally) | Medium | **Fixed**: journal on disk, resumed by every sync pass (see Known limitations) |
+| R17 | Parsers of outside bytes had no corruption tests | Gap | **Fixed**: `FuzzTests` (seeded; ~11,000 damaged inputs across envelopes, sync messages, vault files, backups, key grants, link codes, recovery phrases): never a crash, never a damaged input accepted |
+| R18 | Argon2id 64 MiB inside the iOS AutoFill extension: unverified | Gap | **Measured on device from now on**: the extension records the lowest memory headroom during a password unlock (`MemoryProbe`); Settings › AutoFill shows OK / close to the limit / "didn't finish" |
+
+Checked and found sound: the bridge's `add` and `site` ops (popup-only in the extension, vault must be unlocked, an empty password never overwrites a saved one); email-only capture ignores forms with a password box, a textarea, newsletter/search/contact wording; the save prompt still needs the owner's approval; no new secret reaches a page.
+
 ## Known limitations (tracked, not fixed)
 
-- **Rotation is resumable (2026-12-22).** Before anything changes, the removing device writes `rotation-pending.json` (signed announcement sealed under the old key, new-mailbox members, new vault file wrapped by master password + recovery key; no plaintext key; excluded from backup). It re-seals locally, then creates the new mailbox, adds members and sends the announcement; every sync pass retries until that succeeds (`VaultSession.resumeRotation`, `RotationJournal.step`, tested). A crash before the local re-seal is repaired from the journal and needs the master password. Not yet exercised end to end on devices.
-- **Device offline > 7 days across a rotation** misses the announcement (relay TTL) and must be linked again. **Concurrent removals** could produce two next-epoch keys.
+- **Rotation is resumable and one-winner (2026-12-22).** Order: write `rotation-pending.json` (signed announcement sealed under the old key, new-mailbox members, new vault file wrapped by master password + recovery key; no plaintext key; excluded from backup) → create the new mailbox and add members → send the announcement (the relay accepts only one per mailbox; a loser re-syncs and rotates again) → re-seal locally. Offline: it re-seals first and announces on a later sync. Every sync pass resumes from the journal (`VaultSession.resumeRotation`, `RotationJournal.step`, tested). A crash after announcing but before the local re-seal is repaired from the journal and needs the master password. Two tiny windows remain: losing the announcement race AFTER an offline local re-seal leaves that device on a key nobody else has (it says so; link it again). Not yet exercised end to end on devices.
+- **Device offline > 7 days across a rotation** misses the announcement (relay TTL) and must be linked again. Since 2026-12-22 it says so in Sync status ("away too long to catch up") after 3 days without an answer, and a device that does receive a rotation asks a peer for a full snapshot, because older changes may have expired. Keeping the announcement longer than 7 days would change the privacy promise: owner's call, not done.
 - **4-digit linking code**: 1-in-10,000 chance per attempt for a man-in-the-middle; link posts are rate-limited (20/min/IP).
 - **Site icons** are decoded by Apple's ImageIO from untrusted sites (size/type limited; can be turned off).
 - **Chrome**: logins inside iframes aren't filled; native-messaging manifests need a sandbox temporary exception (fine for direct/TestFlight-internal, not App Review).
