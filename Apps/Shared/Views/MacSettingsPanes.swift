@@ -352,6 +352,7 @@ struct MacRecoveryKitSheet: View {
     @Environment(VaultSession.self) private var session
     @Environment(\.dismiss) private var dismiss
     @State private var shown = false
+    @State private var checked = Prefs.recoveryChecked
     @State private var pdf: URL?
     @State private var password = ""
     @State private var error: String?
@@ -359,6 +360,16 @@ struct MacRecoveryKitSheet: View {
     var body: some View {
         MacSheet(title: "Recovery Kit", subtitle: "These 24 words open your vault if every device is lost. Keep them on paper, away from your devices.", width: 520) {
             VStack(alignment: .leading, spacing: 12) {
+                if !checked {
+                    HStack(alignment: .firstTextBaseline) {
+                        Label("You haven’t checked your paper copy yet. Show the words and compare.", systemImage: "exclamationmark.circle")
+                            .font(.db(13)).foregroundStyle(DB.brass)
+                        Spacer()
+                        Button("I’ve checked it") { Prefs.recoveryChecked = true; checked = true }
+                            .buttonStyle(.plain).font(.db(13, .semibold)).foregroundStyle(DB.brass)
+                    }
+                    .padding(10).background(DB.brassWash, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                }
                 if shown, let phrase = session.vault.recoveryPhrase {
                     let words = phrase.split(separator: " ").map(String.init)
                     LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 6), count: 4), spacing: 6) {

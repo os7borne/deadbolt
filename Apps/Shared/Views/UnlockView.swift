@@ -69,6 +69,9 @@ struct UnlockView: View {
     }
 
     private var subtitle: String {
+        if Prefs.joinedByLink && !session.onboardingFinished {
+            return "Vault received. Use the master password you set on your other device — \(KeychainKey.biometryName) comes next."
+        }
         if session.biometricsEnabled && !session.biometricUnlockAllowed {
             return "It’s been a while — enter your master password once to keep \(KeychainKey.biometryName) working."
         }

@@ -74,6 +74,11 @@ enum Prefs {
         get { AppConfig.defaults.bool(forKey: "onboardingPending") }
         set { AppConfig.defaults.set(newValue, forKey: "onboardingPending") }
     }
+    /// The owner typed 3 recovery words correctly during onboarding (or restored with all 24). Settings shows a reminder while false.
+    static var recoveryChecked: Bool {
+        get { AppConfig.defaults.object(forKey: "recoveryChecked") as? Bool ?? true } // devices from before this existed: no nag
+        set { AppConfig.defaults.set(newValue, forKey: "recoveryChecked") }
+    }
     /// Shown once on the welcome screen after this device was removed from a vault by another device.
     static var removedNotice: String? {
         get { AppConfig.defaults.string(forKey: "removedNotice") }

@@ -385,6 +385,7 @@ struct ChangePasswordView: View {
 struct RecoveryKitView: View {
     @Environment(VaultSession.self) private var session
     @State private var shown = false
+    @State private var checked = Prefs.recoveryChecked
     @State private var pdf: URL?
     @State private var password = ""
     @State private var error: String?
@@ -393,6 +394,14 @@ struct RecoveryKitView: View {
             VStack(alignment: .leading, spacing: 14) {
                 Text("These 24 words open your vault if every device is lost. Keep them on paper, away from your devices.")
                     .font(.db(15)).foregroundStyle(DB.text2)
+                if !checked {
+                    Label("You haven’t checked your paper copy yet. Show the words, then compare them with what you wrote.", systemImage: "exclamationmark.circle")
+                        .font(.db(13.5)).foregroundStyle(DB.brass)
+                        .padding(12).frame(maxWidth: .infinity, alignment: .leading)
+                        .background(DB.brassWash, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                    Button("I’ve checked my copy") { Prefs.recoveryChecked = true; checked = true; session.show("Marked as checked") }
+                        .buttonStyle(.plain).font(.db(15, .semibold)).foregroundStyle(DB.brass).frame(minHeight: 44)
+                }
                 if shown, let phrase = session.vault.recoveryPhrase {
                     RecoveryWordsGrid(words: phrase.split(separator: " ").map(String.init))
                     if let pdf {

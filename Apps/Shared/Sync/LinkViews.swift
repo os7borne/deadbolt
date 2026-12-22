@@ -138,7 +138,7 @@ struct JoinView: View {
 
     @ViewBuilder private var waiting: some View {
         if !model.useAccountNumber, let inv = model.invite {
-            Text("On your iPhone with Deadbolt, open **Devices › Link a new device** and scan this code.")
+            Text("On your other device, open **Devices › Link a new device** and scan this code.")
                 .font(.db(15)).foregroundStyle(DB.text2)
             if let qr = QRCode.image(inv.uri) {
                 qr.resizable().scaledToFit().frame(maxWidth: 260)

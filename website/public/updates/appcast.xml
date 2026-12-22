@@ -3,6 +3,23 @@
     <channel>
         <title>Deadbolt</title>
         <item>
+            <title>0.1.5</title>
+            <pubDate>Tue, 22 Dec 2026 19:23:59 +0530</pubDate>
+            <link>https://deadbolt.osborne.vc/</link>
+            <sparkle:version>7</sparkle:version>
+            <sparkle:shortVersionString>0.1.5</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>15.0</sparkle:minimumSystemVersion>
+            <description><![CDATA[<meta charset="utf-8"><style>body{font:13px -apple-system,sans-serif}code{font:12px ui-monospace}</style><ul>
+<li>A friendlier first run: you can now see and copy the passphrase Deadbolt suggests, the password screen shows how strong it is, and there&#x27;s a Back button.</li>
+<li>Your Recovery Kit can be printed or saved as a PDF right away, and Deadbolt asks for 3 of the 24 words so you know your paper copy is readable. You can skip it; Settings › Recovery Kit reminds you until you&#x27;ve checked.</li>
+<li>Setup shows only the steps you&#x27;ll actually do, and the Mac shows them as a list on the left.</li>
+<li>A new &quot;You&#x27;re set&quot; screen sums up what&#x27;s on (master password, Recovery Kit, Face ID / Touch ID, AutoFill).</li>
+<li>iPhone: if the system AutoFill prompt is declined, setup now shows the three Settings steps and notices when you turn it on. Mac: setup now includes AutoFill next to Open at login.</li>
+<li>Linking a device: the code screen no longer says &quot;iPhone&quot; when the other device is a Mac, and the unlock screen after linking says which master password to use.</li>
+</ul>]]></description>
+            <enclosure url="https://deadbolt.osborne.vc/updates/Deadbolt-0.1.5.zip" length="8350647" type="application/octet-stream" sparkle:edSignature="VxVJ8WOzSFAzaUKNM/4yyoFEelo/AysCGYaZEw7W6bOJ6izAj4xvClKUPp/972eVBX9BjBR1GaW+t3IKC63iAw=="/>
+        </item>
+        <item>
             <title>0.1.4</title>
             <pubDate>Tue, 22 Dec 2026 17:39:29 +0530</pubDate>
             <link>https://deadbolt.osborne.vc/</link>
@@ -31,19 +48,6 @@
 <li>Signing in on a sibling page of a site you already saved (for example login.live.com for a login saved on account.live.com) now offers to update that login instead of saving a duplicate. Autofill still only offers logins for the exact site.</li>
 </ul>]]></description>
             <enclosure url="https://deadbolt.osborne.vc/updates/Deadbolt-0.1.3.zip" length="8113008" type="application/octet-stream" sparkle:edSignature="nl8nbPukjzVPN7OpSFXimgx7dMue53PH19sLxDZCh9+XGyt+Ci2m9O6jvAhB14Z3k8D4nG37yuNJ95p/LFExCQ=="/>
-        </item>
-        <item>
-            <title>0.1.2</title>
-            <pubDate>Tue, 24 Nov 2026 00:09:34 +0530</pubDate>
-            <link>https://deadbolt.osborne.vc/</link>
-            <sparkle:version>3</sparkle:version>
-            <sparkle:shortVersionString>0.1.2</sparkle:shortVersionString>
-            <sparkle:minimumSystemVersion>15.0</sparkle:minimumSystemVersion>
-            <description><![CDATA[<meta charset="utf-8"><style>body{font:13px -apple-system,sans-serif}code{font:12px ui-monospace}</style><ul>
-<li>You can now give any login your own name (the new Name box at the top of the login form). It shows in lists, AutoFill, the Codes tab and the Chrome extension. Leave it empty to keep the website&#x27;s name.</li>
-<li>This version arrived through Deadbolt&#x27;s built-in updater.</li>
-</ul>]]></description>
-            <enclosure url="https://deadbolt.osborne.vc/updates/Deadbolt-0.1.2.zip" length="8085177" type="application/octet-stream" sparkle:edSignature="9XeOZNPJJaxI/KNu8oN/wWblllNtoJFECmpt/JOJ4MEF6JQwOeo+ND1ei0MovKAc8/nCNNHnYEcnfhE9EPaQCA=="/>
         </item>
     </channel>
 </rss>
