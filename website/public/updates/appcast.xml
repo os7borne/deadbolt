@@ -3,6 +3,18 @@
     <channel>
         <title>Deadbolt</title>
         <item>
+            <title>0.1.10</title>
+            <pubDate>Wed, 23 Dec 2026 21:18:21 +0530</pubDate>
+            <link>https://deadbolt.osborne.vc/</link>
+            <sparkle:version>12</sparkle:version>
+            <sparkle:shortVersionString>0.1.10</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>15.0</sparkle:minimumSystemVersion>
+            <description><![CDATA[<meta charset="utf-8"><style>body{font:13px -apple-system,sans-serif}code{font:12px ui-monospace}</style><ul>
+<li>Sync now splits very large updates into several smaller messages, so a big vault or a large import can&#x27;t get stuck on the sync server&#x27;s size limit. Nothing changes for normal use.</li>
+</ul>]]></description>
+            <enclosure url="https://deadbolt.osborne.vc/updates/Deadbolt-0.1.10.zip" length="8404956" type="application/octet-stream" sparkle:edSignature="4tXqhahoSe6ipeZ6Egwn7yIYtteQv0gVvrfKkvf3WWOFEW5imVzqaUGZCXOOxoKa1s+/PjPIYcGJrdnLxGFgAA=="/>
+        </item>
+        <item>
             <title>0.1.9</title>
             <pubDate>Wed, 23 Dec 2026 16:17:23 +0530</pubDate>
             <link>https://deadbolt.osborne.vc/</link>
@@ -27,18 +39,6 @@
 <li>iPhone: Settings › Backups has a &quot;Use iCloud Drive&quot; button that saves your encrypted backups to a Deadbolt folder in iCloud Drive. Only your 24 recovery words can open them.</li>
 </ul>]]></description>
             <enclosure url="https://deadbolt.osborne.vc/updates/Deadbolt-0.1.8.zip" length="8389323" type="application/octet-stream" sparkle:edSignature="ZSBve6dGnGZcMdFWVMU1UMWB2ZX7k/BuREQQOnwa1yk8Psq2k22n6C8oFdn1n08/FaH4QpnVH6SBJ7XgbuYyDQ=="/>
-        </item>
-        <item>
-            <title>0.1.6</title>
-            <pubDate>Wed, 23 Dec 2026 01:18:15 +0530</pubDate>
-            <link>https://deadbolt.osborne.vc/</link>
-            <sparkle:version>8</sparkle:version>
-            <sparkle:shortVersionString>0.1.6</sparkle:shortVersionString>
-            <sparkle:minimumSystemVersion>15.0</sparkle:minimumSystemVersion>
-            <description><![CDATA[<meta charset="utf-8"><style>body{font:13px -apple-system,sans-serif}code{font:12px ui-monospace}</style><ul>
-<li>Linking a new iPhone to your Mac now works with the camera: on the Mac, open Settings › Devices › Link a new device to show a code, then on the iPhone choose &quot;I already use Deadbolt&quot; and scan it. Typing the account number still works too.</li>
-</ul>]]></description>
-            <enclosure url="https://deadbolt.osborne.vc/updates/Deadbolt-0.1.6.zip" length="8378802" type="application/octet-stream" sparkle:edSignature="effQ1qYtuUbks5BO/cLYlbrxmsClnWTpUyj0GYVKKiotGl3sFWN+Ft5UiAxBtYjkkgeh2odE0W1ltWctGbYMBQ=="/>
         </item>
     </channel>
 </rss>

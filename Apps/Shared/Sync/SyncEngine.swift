@@ -138,7 +138,8 @@ final class SyncEngine {
             // Push
             let out = session.vault.delta(since: lastSent)
             if !out.isEmptyDelta {
-                try await relay.send(mailbox: box, try SyncMessage.make(.delta, payload: out, from: me, keys: keys, vaultKey: key))
+                // A big change (an import) or a big vault goes in several messages: the relay refuses bodies over ~1.5 MB.
+                for m in try SyncMessage.makeAll(.delta, payload: out, from: me, keys: keys, vaultKey: key) { try await relay.send(mailbox: box, m) }
                 lastSent = session.vault.newestClock
             }
 
@@ -210,8 +211,10 @@ final class SyncEngine {
                 try session.applyRemote(delta)
             case .snapshotRequest:
                 _ = try m.open(vaultKey: key, devices: session.vault.devices ?? []) // only answer real members
-                try await relay.send(mailbox: mailbox, try SyncMessage.make(.snapshot, payload: session.vault.delta(since: nil),
-                                                                              from: DeviceIdentity.id, keys: keys, vaultKey: key))
+                for piece in try SyncMessage.makeAll(.snapshot, payload: session.vault.delta(since: nil),
+                                                     from: DeviceIdentity.id, keys: keys, vaultKey: key) {
+                    try await relay.send(mailbox: mailbox, piece)
+                }
             case .rotate:
                 let data = try m.openData(vaultKey: key, devices: session.vault.devices ?? [])
                 let payload = try JSONDecoder().decode(RotatePayload.self, from: data)
