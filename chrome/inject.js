@@ -7,6 +7,10 @@
   if (!window.isSecureContext || !navigator.credentials || window.__deadboltPasskeys) return;
   Object.defineProperty(window, "__deadboltPasskeys", { value: true });
 
+  // Diagnostics only: what Deadbolt saw, never a challenge, key or credential id. Look in the page's console.
+  const note = (...a) => { try { console.info("[Deadbolt passkeys]", ...a); } catch {} };
+  note("active on", location.host);
+
   const original = { create: navigator.credentials.create.bind(navigator.credentials), get: navigator.credentials.get.bind(navigator.credentials) };
   const pending = new Map();
   let seq = 0;
@@ -103,12 +107,14 @@
   navigator.credentials.get = async function (options) {
     const pk = options?.publicKey;
     // Conditional (autofill-style) requests stay with the browser for now.
-    if (!pk || options.mediation === "conditional") return original.get(options);
+    if (!pk || options.mediation === "conditional") { note("sign-in request left to the browser (" + (pk ? "conditional" : "not a passkey") + ")"); return original.get(options); }
+    note("sign-in request for", pk.rpId || location.host, "· site lists", (pk.allowCredentials || []).length, "passkey(s) · challenge", toB64(pk.challenge).length, "characters · asking Deadbolt");
     const reply = await ask("get", {
       rpId: pk.rpId || "",
       challenge: toB64(pk.challenge),
       allow: (pk.allowCredentials || []).map((c) => toB64(c.id)),
     });
+    note("Deadbolt answered:", reply?.ok ? (reply.choices ? "choose one" : "ok") : (reply?.error || "no reply"));
     if (reply?.ok) return credential(reply, false);
     if (["none", "noHost", "notRunning", "timeout", "declined", "locked"].includes(reply?.error)) return original.get(options);
     throw domError(reply?.error);

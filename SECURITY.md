@@ -19,7 +19,7 @@ Last review: 2026-12-22 (follow-up on what was added since 2026-11-19; the full 
 A script in the page's own world (`chrome/inject.js`) wraps `navigator.credentials` and only *relays* the site's
 request. The Mac app decides everything: the **origin** comes from the browser's own tab URL (never the page), the
 **rpId** must be the page's host or a parent that isn't a public suffix (`PublicSuffix`, full PSL incl. private
-section, tested), `clientDataJSON` is built in the app from that origin and a validated base64url challenge (so it
+section, tested), `clientDataJSON` is built in the app from that origin and a validated base64url challenge (letters, digits, `-`, `_` only, up to 32,768 characters: Google's is ~8,200; so it
 can't be injected into), and every create/sign-in needs **Touch ID** (unlocking with Touch ID counts). Excluded
 credentials are honoured. If Deadbolt has nothing for the site, or isn't running, the browser's own implementation
 runs. Conditional ("autofill") passkey requests and iframes stay with the browser. Safari uses the Mac AutoFill

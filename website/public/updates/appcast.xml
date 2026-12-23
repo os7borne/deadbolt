@@ -3,6 +3,18 @@
     <channel>
         <title>Deadbolt</title>
         <item>
+            <title>0.1.9</title>
+            <pubDate>Wed, 23 Dec 2026 16:17:23 +0530</pubDate>
+            <link>https://deadbolt.osborne.vc/</link>
+            <sparkle:version>11</sparkle:version>
+            <sparkle:shortVersionString>0.1.9</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>15.0</sparkle:minimumSystemVersion>
+            <description><![CDATA[<meta charset="utf-8"><style>body{font:13px -apple-system,sans-serif}code{font:12px ui-monospace}</style><ul>
+<li>Fixed signing in with a passkey on Google in Chrome and other Chromium browsers: Deadbolt refused Google&#x27;s unusually long sign-in request, so no passkey prompt appeared. Passkeys for Google now work like any other site.</li>
+</ul>]]></description>
+            <enclosure url="https://deadbolt.osborne.vc/updates/Deadbolt-0.1.9.zip" length="8389371" type="application/octet-stream" sparkle:edSignature="ynk3yCNgC/TFsvqYepC8jJsfRp544EloG7U2P4jKdfA/VfXHur2uj+iyWPOmz0DI+Hd3Fox9ylw24Wea09baAQ=="/>
+        </item>
+        <item>
             <title>0.1.8</title>
             <pubDate>Wed, 23 Dec 2026 02:14:48 +0530</pubDate>
             <link>https://deadbolt.osborne.vc/</link>
@@ -27,23 +39,6 @@
 <li>Linking a new iPhone to your Mac now works with the camera: on the Mac, open Settings › Devices › Link a new device to show a code, then on the iPhone choose &quot;I already use Deadbolt&quot; and scan it. Typing the account number still works too.</li>
 </ul>]]></description>
             <enclosure url="https://deadbolt.osborne.vc/updates/Deadbolt-0.1.6.zip" length="8378802" type="application/octet-stream" sparkle:edSignature="effQ1qYtuUbks5BO/cLYlbrxmsClnWTpUyj0GYVKKiotGl3sFWN+Ft5UiAxBtYjkkgeh2odE0W1ltWctGbYMBQ=="/>
-        </item>
-        <item>
-            <title>0.1.5</title>
-            <pubDate>Tue, 22 Dec 2026 19:23:59 +0530</pubDate>
-            <link>https://deadbolt.osborne.vc/</link>
-            <sparkle:version>7</sparkle:version>
-            <sparkle:shortVersionString>0.1.5</sparkle:shortVersionString>
-            <sparkle:minimumSystemVersion>15.0</sparkle:minimumSystemVersion>
-            <description><![CDATA[<meta charset="utf-8"><style>body{font:13px -apple-system,sans-serif}code{font:12px ui-monospace}</style><ul>
-<li>A friendlier first run: you can now see and copy the passphrase Deadbolt suggests, the password screen shows how strong it is, and there&#x27;s a Back button.</li>
-<li>Your Recovery Kit can be printed or saved as a PDF right away, and Deadbolt asks for 3 of the 24 words so you know your paper copy is readable. You can skip it; Settings › Recovery Kit reminds you until you&#x27;ve checked.</li>
-<li>Setup shows only the steps you&#x27;ll actually do, and the Mac shows them as a list on the left.</li>
-<li>A new &quot;You&#x27;re set&quot; screen sums up what&#x27;s on (master password, Recovery Kit, Face ID / Touch ID, AutoFill).</li>
-<li>iPhone: if the system AutoFill prompt is declined, setup now shows the three Settings steps and notices when you turn it on. Mac: setup now includes AutoFill next to Open at login.</li>
-<li>Linking a device: the code screen no longer says &quot;iPhone&quot; when the other device is a Mac, and the unlock screen after linking says which master password to use.</li>
-</ul>]]></description>
-            <enclosure url="https://deadbolt.osborne.vc/updates/Deadbolt-0.1.5.zip" length="8350647" type="application/octet-stream" sparkle:edSignature="VxVJ8WOzSFAzaUKNM/4yyoFEelo/AysCGYaZEw7W6bOJ6izAj4xvClKUPp/972eVBX9BjBR1GaW+t3IKC63iAw=="/>
         </item>
     </channel>
 </rss>

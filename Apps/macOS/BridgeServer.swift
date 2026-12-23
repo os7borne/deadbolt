@@ -349,7 +349,7 @@ final class BridgeServer {
         let origin = "\(url.scheme!)://\(host)" + (url.port.map { ":\($0)" } ?? "")
         let rpID = ((req["rpId"] as? String)?.lowercased()).flatMap { $0.isEmpty ? nil : $0 } ?? host
         guard PublicSuffix.isValidRelyingParty(rpID, for: host) else { return ["ok": false, "error": "SecurityError"] }
-        guard let challenge = req["challenge"] as? String, challenge.count <= 1024,
+        guard let challenge = req["challenge"] as? String, challenge.count <= 32_768, // Google's sign-in challenge is ~8,200 characters; the character check below is what keeps it inert
               challenge.allSatisfy({ $0.isLetter || $0.isNumber || $0 == "-" || $0 == "_" }) else {
             return ["ok": false, "error": "badRequest"]
         }
